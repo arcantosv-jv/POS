@@ -1387,6 +1387,14 @@
         .reportes-intro p, .reportes-descripcion { color: var(--gray-600); line-height: 1.5; }
         .reportes-intro p { margin: 0; }
         .reportes-icono { background: #eff6ff; color: #2563eb; border-radius: 1rem; padding: .65rem 1rem; font-size: 2rem; }
+        .repair-tabs { margin-bottom: 1.5rem; }
+        .repair-panel { overflow-x: auto; }
+        .repair-form-grid, .repair-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; }
+        .repair-filter-grid { margin-bottom: .5rem; }
+        @media (max-width: 640px) {
+            .reportes-tabs.repair-tabs { flex-wrap: nowrap; overflow-x: auto; }
+            .repair-tabs button { flex: 0 0 auto; white-space: nowrap; }
+        }
         .reportes-tabs { display: flex; gap: .5rem; flex-wrap: wrap; padding: .5rem; background: var(--gray-100); border: 1px solid var(--gray-200); border-radius: .9rem; }
         .reportes-tabs button { flex: 1 1 145px; padding: .85rem 1rem; border: 0; border-radius: .65rem; background: transparent; color: var(--gray-600); font: inherit; font-weight: 700; cursor: pointer; }
         .reportes-tabs button:hover { background: #eff6ff; color: #1d4ed8; }
@@ -1448,7 +1456,7 @@
         .devoluciones-filtros .form-group { margin: 0; min-width: 0; }
         @media (max-width: 640px) { .devoluciones-filtros { grid-template-columns: minmax(0, 1fr); } }
     </style>
-    <link rel="stylesheet" href="/static/comisiones.css?v=tabs-20261125-detalle-aprobadas-20261125-resumen-simple-20261125-selector-empleado-20261125-filtros-paginacion-20261124-20261118-diseno-comisiones">
+    <link rel="stylesheet" href="/static/comisiones.css?v=corte-cerrado-20261128-tabs-20261125-detalle-aprobadas-20261125-resumen-simple-20261125-selector-empleado-20261125-filtros-paginacion-20261124-20261118-diseno-comisiones">
     <link rel="stylesheet" href="/static/pronosticos.css?v=20261118">
     <link rel="stylesheet" href="/static/costos.css?v=20261119">
 </head>
@@ -1729,9 +1737,9 @@
 
     <!-- Scripts de componentes -->
     <script src="/static/permisos.js?v=pronosticos-20261106-apartados"></script>
-    <script src="/static/components.js?v=etiqueta-cambiar-producto-20261124-edicion-ventas-20261120-producto-costo-20261120-progreso-costos-20261120-costos-dashboard-cdmx-top-subcategorias-textos-revision-nombres-modelos-20261118-inventario-resultados"></script>
+    <script src="/static/components.js?v=reparaciones-cancelar-entrega-20261128-etiqueta-cambiar-producto-20261124-edicion-ventas-20261120-producto-costo-20261120-progreso-costos-20261120-costos-dashboard-cdmx-top-subcategorias-textos-revision-nombres-modelos-20261118-inventario-resultados"></script>
     <script src="/static/pronosticos.js?v=20261118"></script>
-    <script src="/static/comisiones.js?v=tabs-20261125-pago-total-aprobado-20261125-detalle-aprobadas-20261125-resumen-simple-20261125-proximo-pago-20261125-selector-empleado-20261125-corte-inclusivo-20261125-semanales-20261125-filtros-paginacion-20261124-20261118-diseno-comisiones"></script>
+    <script src="/static/comisiones.js?v=pagos-adicionales-20261128-tabs-20261125-pago-total-aprobado-20261125-detalle-aprobadas-20261125-resumen-simple-20261125-proximo-pago-20261125-selector-empleado-20261125-corte-inclusivo-20261125-semanales-20261125-filtros-paginacion-20261124-20261118-diseno-comisiones"></script>
     <script src="/static/apartados.js?v=20261118-listado-productos"></script>
     <script src="/static/app.js?v=pronosticos-20261106-apartados"></script>
 </body>

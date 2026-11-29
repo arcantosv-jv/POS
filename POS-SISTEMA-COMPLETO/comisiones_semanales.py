@@ -83,9 +83,7 @@ def fecha_registro(c): return fecha_cdmx(c.fecha_venta or c.created_at).date()
 
 
 def pendientes_pago(e,fin,lock=False):
-    # Un corte pagado queda cerrado: las aprobaciones posteriores pasan al siguiente.
-    if PagoComision.query.filter_by(empleado_id=e.id).filter(PagoComision.hasta>=fin).first():
-        return []
+    # Cada comisión queda protegida por su pago; se permiten pagos adicionales en la semana.
     q=Comision.query.filter_by(empleado_comision_id=e.id,pago_comision_id=None,aprobada=True).order_by(Comision.id)
     if lock:q=q.with_for_update().populate_existing()
     return [c for c in q.all() if fecha_registro(c)<=fin]
@@ -107,8 +105,6 @@ def resumen():
     u=usuario();hoy=get_cdmx_now().date();salida=[]
     for e in empleados(u).order_by(EmpleadoComision.nombre).all():
         ini,fin,pago=corte(e,hoy)
-        if PagoComision.query.filter_by(empleado_id=e.id).filter(PagoComision.hasta>=fin).first():
-            ini+=timedelta(days=7);fin+=timedelta(days=7);pago+=timedelta(days=7)
         todas=Comision.query.filter_by(empleado_comision_id=e.id,pago_comision_id=None).all()
         semana=[c for c in todas if ini<=fecha_registro(c)<=fin]
         anteriores=[c for c in todas if fecha_registro(c)<ini]

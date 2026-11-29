@@ -186,6 +186,39 @@ class OperacionTest(unittest.TestCase):
         self.assertFalse(delivered.json['atrasada'])
         self.assertIsNotNone(delivered.json['fecha_entrega'])
 
+    def test_delivery_requires_full_payment_and_is_atomic(self):
+        created = self.request('/api/reparaciones', self.repair_data(), role='employee')
+        path = '/api/reparaciones/' + created.json['id']
+        for pago in (0, 100, 401, -1, 'NaN'):
+            result = self.request(path + '/entregar', {'pago_recibido': pago}, method='put')
+            self.assertEqual(result.status_code, 400, result.json)
+            current = self.request(path, method='get').json
+            self.assertEqual(current['anticipo'], 100)
+            self.assertEqual(current['estado'], 'diagnostico')
+        self.assertEqual(self.request(path, {'estado': 'entregada'}, method='put').status_code, 400)
+        result = self.request(path + '/entregar', {'pago_recibido': 400}, method='put')
+        self.assertEqual(result.status_code, 200, result.json)
+        self.assertEqual(result.json['anticipo'], 500)
+        self.assertEqual(result.json['saldo'], 0)
+        self.assertEqual(result.json['estado'], 'entregada')
+        self.assertIn('anticipo', result.json['historial'][-1]['cambios'])
+        self.assertIn('estado', result.json['historial'][-1]['cambios'])
+        self.assertEqual(self.request(path + '/entregar', {'pago_recibido': 400}, method='put').status_code, 400)
+
+    def test_incomplete_delivery_preserves_original_cost(self):
+        data = self.repair_data()
+        data.update(costo=3500, anticipo=0)
+        created = self.request('/api/reparaciones', data, role='employee')
+        path = '/api/reparaciones/' + created.json['id']
+        previous = self.request(path, method='get').json
+        result = self.request(path + '/entregar', {'pago_recibido': 150}, method='put')
+        self.assertEqual(result.status_code, 400)
+        current = self.request(path, method='get').json
+        for field in ('costo', 'anticipo', 'saldo', 'estado', 'historial', 'fecha_entrega'):
+            self.assertEqual(current[field], previous[field], field)
+        self.assertEqual(current['costo'], 3500)
+        self.assertEqual(current['saldo'], 3500)
+
     def test_repair_invalid_creation_rolls_back_model(self):
         for amount in (-1, 'NaN', 501):
             data = self.repair_data(); data['anticipo'] = amount

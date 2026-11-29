@@ -455,6 +455,8 @@ def editar_seguimiento(reparacion, data, user):
         raise ValueError('Estado de reparación inválido')
     if estado == 'entregada' and not can(user, 'reparaciones', 'entregar') and reparacion.estado != 'entregada':
         raise PermissionError('Solo un administrador puede confirmar la entrega')
+    if estado == 'entregada' and anticipo != costo:
+        raise ValueError('Liquida el saldo pendiente antes de entregar la reparación')
     fields = {'costo': costo, 'anticipo': anticipo, 'estado': estado}
     for field, maximum in [('diagnostico', 4000), ('tecnico', 120), ('nombre_cliente', 100), ('telefono_cliente', 20)]:
         if field in data:
@@ -701,12 +703,17 @@ def update_reparacion(reparacion_id):
 def marcar_como_entregada(reparacion_id):
     """Marcar reparación como entregada"""
     try:
-        reparacion = Reparacion.query.get(reparacion_id)
+        reparacion = Reparacion.query.filter_by(id=reparacion_id).with_for_update().populate_existing().first()
         if not reparacion:
             return jsonify({'error': 'Reparación no encontrada'}), 404
         
         user = db.session.get(User, get_jwt_identity())
-        editar_seguimiento(reparacion, {'estado': 'entregada'}, user)
+        data = request.get_json(silent=True) or {}
+        pago = money(data.get('pago_recibido', 0), 'Pago recibido')
+        if reparacion.estado == 'entregada':
+            raise ValueError('Esta reparación ya fue entregada')
+        abonado = money(reparacion.anticipo or 0, 'Abonado acumulado')
+        editar_seguimiento(reparacion, {'estado': 'entregada', 'anticipo': abonado + pago}, user)
 
         db.session.commit()
         return jsonify(reparacion.to_dict()), 200

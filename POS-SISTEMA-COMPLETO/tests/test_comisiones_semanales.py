@@ -44,7 +44,9 @@ class SemanalesTest(unittest.TestCase):
         self.assertEqual(PagoComision.query.count(),1)
         self.assertEqual(self.request('/api/comisiones/'+current.id,{'monto_comision':999,'aprobada':False},method='put').status_code,409)
         pending.aprobada=True;db.session.commit()
-        self.assertEqual(self.summary()['empleados'][0]['por_pagar'],0)
+        cerrado=self.summary()['empleados'][0]
+        self.assertEqual(cerrado['por_pagar'],30)
+        self.assertEqual(cerrado['dia_programado'],'2026-11-23')
         self.e.dia_pago=5;self.e.nombre='Nuevo nombre';db.session.commit()
         self.assertEqual(PagoComision.query.one().empleado_nombre,'Jazmín')
         self.assertEqual(self.summary(query='?desde=2026-11-23&hasta=2026-11-23')['total_entregado'],75)
@@ -71,7 +73,7 @@ class SemanalesTest(unittest.TestCase):
         r=self.request('/api/comisiones/'+c.id,dict(monto_comision=50,aprobada=True,empleado_comision_id=self.e.id),method='put')
         self.assertEqual(r.status_code,200,r.json);self.assertEqual(self.summary()['sin_asignar'],0)
 
-    def test_payday_included_and_later_approval_waits_next_week(self):
+    def test_payday_included_and_supplemental_payment(self):
         approved=self.commission(23,True,70)
         pending=self.commission(23,False,30)
         p=self.summary()['empleados'][0]
@@ -79,11 +81,12 @@ class SemanalesTest(unittest.TestCase):
         self.assertEqual(p['hasta_pagable'],'2026-11-23')
         self.assertEqual(self.pay(p['version']).status_code,201)
         pending.aprobada=True;db.session.commit()
+        cerrado=self.summary()['empleados'][0]
+        self.assertEqual(cerrado['por_pagar'],30)
+        self.assertEqual(cerrado['dia_programado'],'2026-11-23')
+        self.assertEqual(self.pay(cerrado['version']).status_code,201)
         self.assertEqual(self.summary()['empleados'][0]['por_pagar'],0)
-        with patch('comisiones_semanales.get_cdmx_now',return_value=CDMX_TZ.localize(datetime(2026,11,30,12))):
-            p=self.summary()['empleados'][0]
-            self.assertEqual(p['por_pagar'],30)
-            self.assertEqual(self.pay(p['version']).status_code,201)
+        self.assertEqual(self.pay(cerrado['version']).status_code,409)
         self.assertEqual(PagoComision.query.count(),2)
 
     def test_upcoming_approved_separate_from_arrears_and_payable(self):
@@ -109,7 +112,7 @@ class SemanalesTest(unittest.TestCase):
             self.assertEqual(p['por_pagar'],120)
             self.assertEqual(self.pay(p['version']).status_code,201)
             p=self.summary()['empleados'][0]
-            self.assertEqual(p['dia_programado'],'2026-12-03')
+            self.assertEqual(p['dia_programado'],'2026-11-26')
             self.assertEqual(p['total_proximo_pago'],0)
 
     def test_early_payment_matches_displayed_250(self):
@@ -129,3 +132,18 @@ class SemanalesTest(unittest.TestCase):
             self.assertEqual({c['id'] for c in result.json['comisiones']},{old.id,current.id})
             self.assertIsNone(pending.pago_comision_id)
             self.assertEqual(self.pay(p['version']).status_code,409)
+
+    def test_saturday_payment_includes_wednesday_after_first_payment(self):
+        self.e.dia_pago=5;db.session.commit()
+        with patch('comisiones_semanales.get_cdmx_now',return_value=CDMX_TZ.localize(datetime(2026,11,28,18))):
+            self.commission(24,True,50)
+            p=self.summary()['empleados'][0]
+            self.assertEqual(self.pay(p['version']).status_code,201)
+            self.commission(25,True,100)
+            p=self.summary()['empleados'][0]
+            self.assertEqual(p['dia_programado'],'2026-11-28')
+            self.assertEqual(p['aprobado_semana'],100)
+            self.assertEqual(p['por_pagar'],100)
+            self.assertEqual(p['cantidad_pago'],1)
+            self.assertEqual(self.pay(p['version']).status_code,201)
+            self.assertEqual(self.summary()['empleados'][0]['por_pagar'],0)

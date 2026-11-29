@@ -6610,21 +6610,29 @@ const ReparacionesView = {
     },
     template: `
         <div style="padding: 1rem;">
-            <!-- Sección Admin: Catálogos -->
-            <div v-if="$root.puede('reparaciones', 'catalogo')" style="margin-bottom: 2rem;">
-                <div class="tabs" style="display: flex; gap: 0.5rem; border-bottom: 2px solid var(--gray-300); margin-bottom: 1.5rem;">
-                    <button 
-                        v-for="tab in tabs" 
-                        :key="tab"
-                        @click="tabActiva = tab"
-                        :class="['btn', 'btn-sm', tabActiva === tab ? 'btn-primary' : 'btn-secondary']"
-                    >
-                        {{ tab }}
+            <div class="reportes-tabs repair-tabs" role="tablist" aria-label="Reparaciones">
+                <button v-for="tab in tabsReparaciones" :key="tab.id" type="button"
+                    role="tab" :id="'repair-tab-' + tab.id" :aria-controls="'repair-panel-' + tab.id"
+                    :aria-selected="seccionActiva === tab.id" :tabindex="seccionActiva === tab.id ? 0 : -1"
+                    :class="{ activo: seccionActiva === tab.id }"
+                    @click="seccionActiva = tab.id" @keydown="navegarTabsReparaciones($event, tab.id)">
+                    {{ tab.nombre }}
+                </button>
+            </div>
+
+            <div v-if="$root.puede('reparaciones', 'catalogo')" v-show="seccionActiva === 'configuracion'"
+                role="tabpanel" id="repair-panel-configuracion" aria-labelledby="repair-tab-configuracion">
+                <div class="reportes-tabs repair-tabs" role="tablist" aria-label="Configuración de reparaciones">
+                    <button v-for="tab in tabsConfiguracion" :key="tab.id" type="button"
+                        role="tab" :id="'repair-tab-' + tab.id" :aria-controls="'repair-panel-' + tab.id"
+                        :aria-selected="configuracionActiva === tab.id" :tabindex="configuracionActiva === tab.id ? 0 : -1"
+                        :class="{ activo: configuracionActiva === tab.id }"
+                        @click="configuracionActiva = tab.id" @keydown="navegarTabsReparaciones($event, tab.id, true)">
+                        {{ tab.nombre }}
                     </button>
                 </div>
-
                 <!-- Marcas -->
-                <div v-if="tabActiva === 'Marcas'" class="card">
+                <div v-show="configuracionActiva === 'marcas'" class="card repair-panel" role="tabpanel" id="repair-panel-marcas" aria-labelledby="repair-tab-marcas">
                     <div class="card-header">
                         <h3>Gestión de Marcas</h3>
                         <button v-if="!editandoMarcaId" @click="mostrarFormularioMarca = !mostrarFormularioMarca" class="btn btn-primary btn-sm">
@@ -6655,7 +6663,7 @@ const ReparacionesView = {
                         <thead>
                             <tr>
                                 <th>Nombre</th>
-                                <th>Técnico / fecha prometida</th><th>Abonado / saldo</th><th>Estado</th>
+                                <th>Estado</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
@@ -6691,7 +6699,7 @@ const ReparacionesView = {
                 </div>
 
                 <!-- Modelos -->
-                <div v-if="tabActiva === 'Modelos'" class="card">
+                <div v-show="configuracionActiva === 'modelos'" class="card repair-panel" role="tabpanel" id="repair-panel-modelos" aria-labelledby="repair-tab-modelos">
                     <div class="card-header">
                         <h3>Gestión de Modelos</h3>
                         <button v-if="!editandoModeloId" @click="mostrarFormularioModelo = !mostrarFormularioModelo" class="btn btn-primary btn-sm">
@@ -6733,7 +6741,7 @@ const ReparacionesView = {
                             <tr>
                                 <th>Marca</th>
                                 <th>Modelo</th>
-                                <th>Técnico / fecha prometida</th><th>Abonado / saldo</th><th>Estado</th>
+                                <th>Estado</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
@@ -6770,7 +6778,7 @@ const ReparacionesView = {
                 </div>
 
                 <!-- Tipos de Reparación -->
-                <div v-if="tabActiva === 'Tipos'" class="card">
+                <div v-show="configuracionActiva === 'tipos'" class="card repair-panel" role="tabpanel" id="repair-panel-tipos" aria-labelledby="repair-tab-tipos">
                     <div class="card-header">
                         <h3>Tipos de Reparación</h3>
                         <button v-if="!editandoTipoId" @click="mostrarFormularioTipo = !mostrarFormularioTipo" class="btn btn-primary btn-sm">
@@ -6806,7 +6814,7 @@ const ReparacionesView = {
                             <tr>
                                 <th>Nombre</th>
                                 <th>Descripción</th>
-                                <th>Técnico / fecha prometida</th><th>Abonado / saldo</th><th>Estado</th>
+                                <th>Estado</th>
                                 <th>Acciones</th>
                             </tr>
                         </thead>
@@ -6844,7 +6852,7 @@ const ReparacionesView = {
             </div>
 
             <!-- Sección de Catálogo: Visible para todos (admin puede editar/eliminar) -->
-            <div class="card" style="margin-bottom: 2rem;">
+            <div v-show="seccionActiva === 'catalogo'" class="card repair-panel" role="tabpanel" id="repair-panel-catalogo" aria-labelledby="repair-tab-catalogo">
                 <div class="card-header">
                     <h3>Catálogo de Reparaciones</h3>
                     <button v-if="$root.puede('reparaciones', 'catalogo') && !editandoCatalogoId" @click="mostrarFormularioCatalogo = !mostrarFormularioCatalogo" class="btn btn-primary btn-sm">
@@ -6972,16 +6980,25 @@ const ReparacionesView = {
             </div>
 
             <!-- Sección para Empleados y Admin: Registro de Reparaciones -->
-            <div class="card">
+            <div v-show="seccionActiva === 'reparaciones'" class="card repair-panel" role="tabpanel" id="repair-panel-reparaciones" aria-labelledby="repair-tab-reparaciones">
                 <div class="card-header">
                     <h3>{{ mostrarNuevaReparacion ? (editandoReparacionId ? 'Editar Reparación' : 'Nueva Reparación') : 'Listado de Reparaciones' }}</h3>
-                    <button v-if="mostrarNuevaReparacion" @click="cerrarFormularioReparacion" class="btn btn-primary btn-sm" :disabled="guardandoReparacion">Ver Listado</button>
-                    <button v-else-if="$root.puede('reparaciones', 'crear')" @click="nuevaReparacion" class="btn btn-primary btn-sm">+ Nueva Reparación</button>
+                    <div style="display: flex; gap: .5rem; flex-wrap: wrap;">
+                        <button v-if="!mostrarNuevaReparacion" type="button" class="btn btn-secondary btn-sm"
+                            @click="mostrarFiltrosReparaciones = !mostrarFiltrosReparaciones"
+                            :aria-expanded="mostrarFiltrosReparaciones" aria-controls="repair-filtros"
+                            style="display: inline-flex; align-items: center; gap: .5rem;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16l-6 7v7l-4 2v-9z"/></svg>
+                            {{ mostrarFiltrosReparaciones ? 'Ocultar filtros' : 'Filtros' }}
+                        </button>
+                        <button v-if="mostrarNuevaReparacion" @click="cerrarFormularioReparacion" class="btn btn-primary btn-sm" :disabled="guardandoReparacion">Ver Listado</button>
+                        <button v-else-if="$root.puede('reparaciones', 'crear')" @click="nuevaReparacion" class="btn btn-primary btn-sm">+ Nueva Reparación</button>
+                    </div>
                 </div>
 
                 <!-- Formulario Nueva Reparación -->
                 <div v-if="mostrarNuevaReparacion" style="background: var(--gray-100); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1rem;">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="repair-form-grid">
                         <div class="form-group">
                             <label>Nombre del Cliente</label>
                             <input v-model="formularioReparacion.nombre_cliente" type="text" placeholder="Ej: Juan Pérez" required>
@@ -7046,11 +7063,11 @@ const ReparacionesView = {
                 <!-- Listado de Reparaciones -->
                 <div v-if="!mostrarNuevaReparacion">
                     <!-- Filtros -->
-                    <div style="background: var(--gray-100); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1rem;">
+                    <div v-show="mostrarFiltrosReparaciones" id="repair-filtros" style="background: var(--gray-100); padding: 1rem; border-radius: 0.375rem; margin-bottom: 1rem;">
                         <h4>Filtros</h4>
                         <div class="form-group"><label>Estado</label><select v-model="filtroEstadoReparacion"><option value="">Todos</option><option v-for="(nombre, estado) in estadosReparacion" :key="estado" :value="estado">{{ nombre }}</option></select></div>
                         <label><input type="checkbox" v-model="filtroAtrasadas"> Solo atrasadas</label>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 1rem; margin-bottom: 0.5rem;">
+                        <div class="repair-filter-grid">
                             <div class="form-group">
                                 <label>Desde</label>
                                 <input v-model="filtroFechaInicio" type="date">
@@ -7098,9 +7115,19 @@ const ReparacionesView = {
                                 <td>\${{ rep.costo }}</td>
                                 <td>{{ rep.tecnico || 'Sin asignar' }}<br>{{ rep.fecha_prometida || 'Sin fecha' }}<strong v-if="rep.atrasada" style="color: var(--danger); display: block;">Atrasada</strong></td>
                                 <td>Abonado: {{ monedaReparacion(rep.anticipo) }}<br>Saldo: {{ monedaReparacion(rep.saldo) }}</td>
-                                <td>{{ estadosReparacion[rep.estado] || rep.estado }}</td>
                                 <td>
-                                    <button v-if="($root.puede('reparaciones', 'entregar') && !['entregada', 'cancelada'].includes(rep.estado)) && ($root.puede('reparaciones', 'entregar'))" @click="marcarEntregada(rep.id)" class="btn btn-success btn-sm" title="Marcar como entregada">✓</button>
+                                    <select v-if="$root.puede('reparaciones', 'editar') || $root.puede('reparaciones', 'entregar')"
+                                        :key="rep.id + '-' + revisionSelectorEstado" :value="rep.estado" @change="cambiarEstadoReparacion(rep, $event)"
+                                        :disabled="!!cambiandoEstadoReparacion"
+                                        :aria-label="'Estado de reparación de ' + rep.nombre_cliente"
+                                        style="min-width: 180px; padding: .6rem .75rem; border: 1px solid var(--gray-300); border-radius: .5rem; background: white; color: var(--gray-800); font: inherit;">
+                                        <option v-for="(nombre, estado) in estadosReparacion" :key="estado" :value="estado"
+                                            :selected="estado === rep.estado" :disabled="estado !== rep.estado && !puedeCambiarEstadoReparacion(estado)">{{ nombre }}</option>
+                                    </select>
+                                    <span v-else>{{ estadosReparacion[rep.estado] || rep.estado }}</span>
+                                    <small v-if="cambiandoEstadoReparacion === rep.id" role="status">Guardando…</small>
+                                </td>
+                                <td>
                                     <button v-if="$root.puede('reparaciones', 'editar')" @click="editarReparacion(rep)" class="btn btn-primary btn-sm" style="margin-left: 0.25rem;">Editar</button>
                                     <button v-if="($root.puede('reparaciones', 'eliminar')) && ($root.puede('reparaciones', 'eliminar'))" @click="eliminarReparacion(rep.id)" class="btn btn-danger btn-sm" style="margin-left: 0.25rem;">Eliminar</button>
                                 </td>
@@ -7128,6 +7155,30 @@ const ReparacionesView = {
                 </div>
             </div>
 
+            <div v-if="entregaReparacion" class="modal-overlay" @keydown.esc="cerrarEntregaReparacion">
+                <section class="card" role="dialog" aria-modal="true" aria-labelledby="repair-delivery-title"
+                    style="width: min(520px, 95vw); max-height: 90vh; overflow-y: auto; margin: auto;">
+                    <div class="card-header"><h3 id="repair-delivery-title">Confirmar entrega</h3></div>
+                    <p>{{ entregaReparacion.nombre_cliente }} · {{ entregaReparacion.modelo_nombre }}</p>
+                    <p>Total: <strong>{{ monedaReparacion(entregaReparacion.costo) }}</strong></p>
+                    <p>Abonado anteriormente: <strong>{{ monedaReparacion(entregaReparacion.anticipo) }}</strong></p>
+                    <p>Saldo pendiente: <strong>{{ monedaReparacion(saldoEntregaReparacion) }}</strong></p>
+                    <div v-if="saldoEntregaReparacion > 0" class="form-group">
+                        <label for="repair-delivery-payment">Pago recibido ahora</label>
+                        <input id="repair-delivery-payment" ref="pagoEntregaInput" v-model="pagoEntregaReparacion" type="number" min="0" step="0.01"
+                            :max="saldoEntregaReparacion" :disabled="!!cambiandoEstadoReparacion" placeholder="0.00">
+                        <small>Ingresa el importe exacto del saldo para liquidar la reparación.</small>
+                    </div>
+                    <p v-else class="alert alert-success">Reparación liquidada</p>
+                    <p v-if="errorEntregaReparacion" class="alert alert-danger" role="alert">{{ errorEntregaReparacion }}</p>
+                    <div style="display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem;">
+                        <button ref="confirmarEntregaBtn" class="btn btn-success" :disabled="!!cambiandoEstadoReparacion" @click="confirmarEntregaReparacion">
+                            {{ cambiandoEstadoReparacion ? 'Guardando…' : (saldoEntregaReparacion > 0 ? 'Registrar pago y entregar' : 'Confirmar entrega') }}
+                        </button>
+                        <button class="btn btn-secondary" :disabled="!!cambiandoEstadoReparacion" @click="cerrarEntregaReparacion">Cancelar</button>
+                    </div>
+                </section>
+            </div>
             <!-- Modal de error/éxito -->
             <div v-if="mensaje" :class="['alert', mensaje.tipo === 'error' ? 'alert-danger' : 'alert-success']" style="position: fixed; top: 20px; right: 20px; width: 300px; z-index: 1000;">
                 {{ mensaje.texto }}
@@ -7137,8 +7188,19 @@ const ReparacionesView = {
     `,
     data() {
         return {
-            tabs: ['Marcas', 'Modelos', 'Tipos'],
-            tabActiva: 'Marcas',
+            seccionActiva: 'reparaciones',
+            mostrarFiltrosReparaciones: false,
+            cambiandoEstadoReparacion: null,
+            revisionSelectorEstado: 0,
+            entregaReparacion: null,
+            pagoEntregaReparacion: '',
+            errorEntregaReparacion: '',
+            configuracionActiva: 'marcas',
+            tabsConfiguracion: [
+                { id: 'marcas', nombre: 'Marcas' },
+                { id: 'modelos', nombre: 'Modelos' },
+                { id: 'tipos', nombre: 'Tipos de reparación' }
+            ],
             marcas: [],
             marcasDisponibles: [],
             modelos: [],
@@ -7225,6 +7287,19 @@ const ReparacionesView = {
         this.cargarDatos();
     },
     methods: {
+        navegarTabsReparaciones(event, id, configuracion = false) {
+            const tabs = configuracion ? this.tabsConfiguracion : this.tabsReparaciones;
+            const index = tabs.findIndex(tab => tab.id === id);
+            let next;
+            if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+            else if (event.key === 'Home') next = 0;
+            else if (event.key === 'End') next = tabs.length - 1;
+            else return;
+            event.preventDefault();
+            this[configuracion ? 'configuracionActiva' : 'seccionActiva'] = tabs[next].id;
+            event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next].focus();
+        },
         monedaReparacion(valor) { return new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor || 0); },
         limpiarFormularioReparacion() {
             this.editandoReparacionId = null;
@@ -7232,6 +7307,7 @@ const ReparacionesView = {
             this.formularioReparacion = crearFormularioReparacionVacio();
         },
         nuevaReparacion() {
+            this.seccionActiva = 'reparaciones';
             this.limpiarFormularioReparacion();
             this.mensaje = null;
             this.mostrarNuevaReparacion = true;
@@ -7601,17 +7677,71 @@ const ReparacionesView = {
                 this.guardandoReparacion = false;
             }
         },
-        async marcarEntregada(id) {
+        cerrarEntregaReparacion() {
+            if (this.cambiandoEstadoReparacion) return;
+            this.entregaReparacion = null;
+            this.pagoEntregaReparacion = '';
+            this.errorEntregaReparacion = '';
+            // Reconstruir el selector con el estado persistido, no la opción provisional.
+            this.revisionSelectorEstado++;
+
+        },
+        async confirmarEntregaReparacion() {
+            if (!this.entregaReparacion || this.cambiandoEstadoReparacion) return;
+            const pago = this.saldoEntregaReparacion > 0 ? Number(this.pagoEntregaReparacion) : 0;
+            if (!Number.isFinite(pago) || pago < 0 || Math.round(pago * 100) !== Math.round(this.saldoEntregaReparacion * 100)) {
+                this.errorEntregaReparacion = 'El pago debe cubrir exactamente el saldo pendiente.';
+                return;
+            }
+            this.cambiandoEstadoReparacion = this.entregaReparacion.id;
+            this.errorEntregaReparacion = '';
+            try {
+                await axios.put('/api/reparaciones/' + this.entregaReparacion.id + '/entregar',
+                    { pago_recibido: pago }, { headers: { Authorization: 'Bearer ' + this.token } });
+                this.entregaReparacion = null;
+                this.mostrarMensaje('Reparación liquidada y entregada', 'exito');
+                await this.cargarDatos();
+            } catch (err) {
+                this.errorEntregaReparacion = err.response?.data?.error || 'No se pudo registrar la entrega. Revisa el saldo e intenta nuevamente.';
+            } finally {
+                this.cambiandoEstadoReparacion = null;
+            }
+        },
+        puedeCambiarEstadoReparacion(estado) {
+            return this.$root.puede('reparaciones', estado === 'entregada' ? 'entregar' : 'editar');
+        },
+        async cambiarEstadoReparacion(rep, event) {
+            const estado = event.target.value;
+            event.target.value = rep.estado;
+            this.revisionSelectorEstado++;
+            if (estado === rep.estado || this.cambiandoEstadoReparacion ||
+                !this.estadosReparacion[estado] || !this.puedeCambiarEstadoReparacion(estado)) return;
+            if (estado === 'entregada') {
+                this.entregaReparacion = { ...rep };
+                this.pagoEntregaReparacion = '';
+                this.errorEntregaReparacion = '';
+                this.$nextTick(() => (this.$refs.pagoEntregaInput || this.$refs.confirmarEntregaBtn)?.focus());
+                return;
+            }
+            if (!confirm('¿Cambiar de ' + (this.estadosReparacion[rep.estado] || rep.estado) +
+                ' a ' + this.estadosReparacion[estado] + ' la reparación de ' + rep.nombre_cliente + '?')) return;
+            this.cambiandoEstadoReparacion = rep.id;
             try {
                 const headers = { Authorization: `Bearer ${this.token}` };
-                await axios.put(`/api/reparaciones/${id}/entregar`, {}, { headers });
-                this.mostrarMensaje('Marcada como entregada', 'exito');
-                this.cargarDatos();
+                const entrega = estado === 'entregada';
+                const res = await axios.put(`/api/reparaciones/${rep.id}${entrega ? '/entregar' : ''}`,
+                    entrega ? {} : { estado }, { headers });
+                Object.assign(rep, res.data);
+                this.mostrarMensaje('Estado actualizado', 'exito');
+                await this.cargarDatos();
             } catch (err) {
-                this.mostrarMensaje(err.response?.data?.error || 'Error', 'error');
+                this.mostrarMensaje(err.response?.data?.error || 'No se pudo actualizar el estado', 'error');
+            } finally {
+                this.cambiandoEstadoReparacion = null;
             }
         },
         async editarReparacion(rep) {
+            this.seccionActiva = 'reparaciones';
             this.editandoReparacionId = rep.id;
             this.historialReparacion = rep.historial || [];
             this.formularioReparacion = {
@@ -7741,6 +7871,20 @@ const ReparacionesView = {
         }
     },
     computed: {
+        saldoEntregaReparacion() {
+            if (!this.entregaReparacion) return 0;
+            return Math.max(0, Math.round((Number(this.entregaReparacion.costo || 0) - Number(this.entregaReparacion.anticipo || 0)) * 100) / 100);
+        },
+        tabsReparaciones() {
+            const tabs = [
+                { id: 'reparaciones', nombre: 'Reparaciones' },
+                { id: 'catalogo', nombre: 'Catálogo de precios' }
+            ];
+            if (this.$root.puede('reparaciones', 'catalogo')) {
+                tabs.push({ id: 'configuracion', nombre: 'Configuración' });
+            }
+            return tabs;
+        },
         sucursalEmpleado() {
             if (this.userSucursal) {
                 const sucursal = this.sucursales.find(s => s.id === this.userSucursal);
