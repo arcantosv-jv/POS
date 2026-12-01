@@ -10,7 +10,7 @@ CATALOG = {
     'dashboard': ('Dashboard', ['ver', 'analizar']),
     'productos': ('Productos (catálogo global)', ['ver', 'crear', 'editar', 'eliminar', 'importar']),
     'inventario': ('Inventario', ['ver', 'ver_stock', 'entradas', 'ajustar', 'eliminar', 'exportar']),
-    'ventas': ('Ventas', ['ver', 'crear', 'editar_pagos']),
+    'ventas': ('Ventas', ['ver', 'crear', 'editar_pagos', 'modificar_precio']),
     'ventas-del-dia': ('Ventas del día', ['ver', 'editar']),
     'cierre-caja': ('Realizar cierre de caja', ['ver', 'cerrar', 'corregir']),
     'cierres-caja': ('Consultar cierres de caja', ['ver']),

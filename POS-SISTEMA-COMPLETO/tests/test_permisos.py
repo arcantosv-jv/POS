@@ -30,6 +30,26 @@ class PermisosTest(unittest.TestCase):
         self.south_stock = Stock(producto_id=self.product.id, sucursal_id=self.south.id, cantidad=50)
         db.session.add_all([self.north_stock, self.south_stock]); db.session.commit()
 
+    def test_sale_price_override_requires_permission(self):
+        self.employee.permisos = {'ventas': ['ver', 'crear']}
+        self.product.precio = Decimal('100')
+        db.session.commit()
+        data = {'forma_pago': 'efectivo', 'detalles': [
+            {'producto_id': self.product.id, 'cantidad': 1, 'precio': 80}]}
+        r = self.request('/api/ventas', data, role='employee')
+        self.assertEqual(r.status_code, 403, r.json)
+        self.assertEqual(self.stock.cantidad, 5)
+        self.employee.permisos = {'ventas': ['ver', 'crear', 'modificar_precio']}
+        db.session.commit()
+        r = self.request('/api/ventas', data, role='employee')
+        self.assertEqual(r.status_code, 201, r.json)
+        self.assertEqual(r.json['venta']['total'], 80)
+        self.assertEqual(self.product.precio, 100)
+        self.employee.permisos = {'ventas': ['ver', 'crear']}
+        self.product.precio = 0
+        db.session.commit()
+        self.assertEqual(self.request('/api/ventas', data, role='employee').status_code, 201)
+
     def test_entries_only_with_multiple_branches(self):
         data = {'producto_id': self.product.id, 'sucursal_id': self.branch.id, 'cantidad': 2}
         response = self.request('/api/inventario/entrada', data, role='employee')

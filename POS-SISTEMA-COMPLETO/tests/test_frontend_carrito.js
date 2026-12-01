@@ -27,6 +27,22 @@ function agregar(view, precio) {
     view.agregarProductoFlexibleAlCarrito();
 }
 (async () => {
+    const pricedProduct = { id: 'mica', nombre: 'Mica', precio: 100, impuesto: 0 };
+    const permitted = instance();
+    permitted.$root = { puede: () => true };
+    permitted.agregarAlCarrito(pricedProduct);
+    assert.equal(permitted.precioFlexible, 100);
+    assert.equal(permitted.mostrarModalPrecioFlexible, true);
+    permitted.precioFlexible = 80;
+    permitted.agregarProductoFlexibleAlCarrito();
+    assert.equal(permitted.total, 80);
+    assert.equal(pricedProduct.precio, 100);
+    const restricted = instance();
+    restricted.$root = { puede: () => false };
+    restricted.agregarAlCarrito(pricedProduct);
+    assert.equal(restricted.mostrarModalPrecioFlexible, false);
+    assert.equal(restricted.total, 100);
+
     for (const precios of [[100, 50], [50, 100]]) {
         const view = instance();
         precios.forEach(precio => agregar(view, precio));

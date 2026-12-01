@@ -77,7 +77,12 @@ def crear_venta():
             # Determinar precio unitario
             if precio_override is not None:
                 # Usar precio personalizado del frontend (para productos sin precio fijo)
-                precio_unitario = Decimal(str(precio_override))
+                precio_unitario = money(precio_override, 'Precio de venta')
+                if (producto.precio is not None and producto.precio > 0
+                        and precio_unitario != producto.precio
+                        and not can(user, 'ventas', 'modificar_precio')):
+                    db.session.rollback()
+                    return jsonify(error='No tienes permiso para modificar el precio al vender.'), 403
             elif producto.precio is not None:
                 # Usar precio del producto
                 precio_unitario = Decimal(str(producto.precio))
@@ -137,6 +142,7 @@ def crear_venta():
         }), 201
     
     except ValueError as e:
+        db.session.rollback()
         return jsonify({'error': f'Valor inválido: {str(e)}'}), 400
     except Exception as e:
         db.session.rollback()

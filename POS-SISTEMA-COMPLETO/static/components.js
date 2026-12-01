@@ -363,13 +363,14 @@ const VentasView = {
             <div v-if="mostrarModalPrecioFlexible" class="modal-overlay">
                 <div class="modal">
                     <div class="modal-header">
-                        <h2>Ingresa el Precio</h2>
+                        <h2>{{ Number(productoSinPrecio?.precio || 0) > 0 ? 'Precio para esta venta' : 'Ingresa el Precio' }}</h2>
                         <button @click="mostrarModalPrecioFlexible = false" class="modal-close">✕</button>
                     </div>
                     <div class="modal-body" v-if="productoSinPrecio">
                         <div style="margin-bottom: 1.5rem;">
                             <p><strong>Producto:</strong> {{ productoSinPrecio.nombre }}</p>
                             <p><strong>Código:</strong> {{ productoSinPrecio.codigo }}</p>
+                            <p v-if="Number(productoSinPrecio.precio || 0) > 0">Precio de catálogo: {{ productoSinPrecio.precio }}. El cambio aplica únicamente a esta venta.</p>
                         </div>
                         <div class="form-group">
                             <label for="precio-flexible">Precio ($)</label>
@@ -478,10 +479,10 @@ const VentasView = {
             }
         },
         agregarAlCarrito(producto) {
-            // Si el producto no tiene precio, mostrar modal para ingresarlo
-            if (producto.precio == null || producto.precio === 0) {
+            // El precio fijo solo se puede ajustar con permiso explícito.
+            if (producto.precio == null || Number(producto.precio) === 0 || this.$root?.puede('ventas', 'modificar_precio')) {
                 this.productoSinPrecio = producto;
-                this.precioFlexible = 0;
+                this.precioFlexible = Number(producto.precio || 0);
                 this.mostrarModalPrecioFlexible = true;
                 return;
             }
@@ -536,7 +537,11 @@ const VentasView = {
         },
         agregarProductoFlexibleAlCarrito() {
             const precio = parseFloat(this.precioFlexible);
-            if (!Number.isFinite(precio) || precio < 0) {
+            if (Number(this.productoSinPrecio?.precio || 0) > 0 && precio !== Number(this.productoSinPrecio.precio) && !this.$root?.puede('ventas', 'modificar_precio')) {
+                this.error = 'No tienes permiso para modificar el precio al vender.';
+                return;
+            }
+            if (!Number.isFinite(precio) || precio < 0 || Math.abs(precio * 100 - Math.round(precio * 100)) > 0.000001) {
                 this.error = 'Ingresa un precio válido (mayor o igual a 0)';
                 return;
             }
